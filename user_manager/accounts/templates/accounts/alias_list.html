@@ -3,7 +3,7 @@
 <div class="page-head">
   <div>
     <h1>Aliases</h1>
-    <p class="subtitle">PostgreSQL table <strong>alias</strong> · <strong>1</strong> = Active · <strong>0</strong> = Passive</p>
+    <p class="subtitle">Auto-linked to <strong>Accounts</strong> by <strong>department</strong> &amp; domain · <strong>1</strong> = Active · <strong>0</strong> = Passive</p>
   </div>
   <a href="{% url 'alias_add' %}" class="btn btn-primary">+ Add alias</a>
 </div>
@@ -25,8 +25,14 @@
 
 <div class="card">
   <div class="toolbar">
-    <input type="search" id="search-box" class="search-input" placeholder="Search address or domain...">
+    <input type="search" id="search-box" class="search-input" placeholder="Search address, department, or member...">
     <div class="filters">
+      <select id="filter-dept" class="filter-select" aria-label="Filter by department">
+        <option value="">All Departments</option>
+        {% for d in departments %}
+          <option value="{{ d|lower }}">{{ d }}</option>
+        {% endfor %}
+      </select>
       <select id="filter-active" class="filter-select" aria-label="Filter by active">
         <option value="">All Status (0 &amp; 1)</option>
         <option value="1">1 - Active</option>
@@ -41,7 +47,9 @@
       <thead>
         <tr>
           <th>Address</th>
+          <th>Department</th>
           <th>Domain</th>
+          <th>Members (from Accounts)</th>
           <th>Active</th>
           <th style="text-align:right">Actions</th>
         </tr>
@@ -49,10 +57,31 @@
       <tbody>
         {% for al in aliases %}
         <tr class="item-row"
-            data-search="{{ al.address|lower }} {{ al.domain|lower }}"
+            data-search="{{ al.address|lower }} {{ al.department|lower }} {{ al.domain|lower }} {% for m in al.members %}{{ m.name|lower }} {{ m.username|lower }} {% endfor %}"
+            data-dept="{{ al.department|lower }}"
             data-active="{{ al.active }}">
           <td class="mono" style="font-size:12.5px"><strong>{{ al.address }}</strong></td>
+          <td>
+            {% if al.department %}
+              <span class="badge badge-admin">{{ al.department }}</span>
+            {% else %}
+              <span style="color:var(--muted)">—</span>
+            {% endif %}
+          </td>
           <td class="mono" style="font-size:12.5px">{{ al.domain }}</td>
+          <td>
+            {% if al.members %}
+              <div style="display:flex;flex-wrap:wrap;gap:4px">
+                {% for m in al.members %}
+                  <span class="badge {% if m.active == 1 %}badge-active{% else %}badge-passive{% endif %}" title="{{ m.username }}">
+                    {{ m.name }}
+                  </span>
+                {% endfor %}
+              </div>
+            {% else %}
+              <span style="color:var(--muted);font-size:12.5px">No accounts</span>
+            {% endif %}
+          </td>
           <td>
             {% if al.active == 1 %}
               <span class="badge badge-active">1 · Active</span>
@@ -77,9 +106,9 @@
           </td>
         </tr>
         {% empty %}
-        <tr><td colspan="4" class="empty">No aliases yet. Click <strong>+ Add alias</strong> to create one.</td></tr>
+        <tr><td colspan="6" class="empty">No aliases yet. Assign a <strong>department</strong> to an account or click <strong>+ Add alias</strong>.</td></tr>
         {% endfor %}
-        <tr id="no-match-row" style="display:none"><td colspan="4" class="empty">No aliases match your search or filter.</td></tr>
+        <tr id="no-match-row" style="display:none"><td colspan="6" class="empty">No aliases match your search or filter.</td></tr>
       </tbody>
     </table>
   </div>
@@ -93,16 +122,21 @@
     document.getElementById("stat-passive").textContent = rows.filter(r => r.dataset.active === "0").length;
 
     const searchBox = document.getElementById("search-box");
+    const deptFilter = document.getElementById("filter-dept");
     const activeFilter = document.getElementById("filter-active");
     const noMatch = document.getElementById("no-match-row");
 
     function applyFilters() {
       const q = searchBox.value.trim().toLowerCase();
+      const d = deptFilter.value;
       const a = activeFilter.value;
       let shown = 0;
 
       rows.forEach(row => {
-        const visible = (!q || row.dataset.search.includes(q)) && (!a || row.dataset.active === a);
+        const visible =
+          (!q || row.dataset.search.includes(q)) &&
+          (!d || row.dataset.dept === d) &&
+          (!a || row.dataset.active === a);
         row.style.display = visible ? "" : "none";
         if (visible) shown += 1;
       });
@@ -111,9 +145,11 @@
     }
 
     searchBox.addEventListener("input", applyFilters);
+    deptFilter.addEventListener("change", applyFilters);
     activeFilter.addEventListener("change", applyFilters);
     document.getElementById("clear-filters").addEventListener("click", () => {
       searchBox.value = "";
+      deptFilter.value = "";
       activeFilter.value = "";
       applyFilters();
     });

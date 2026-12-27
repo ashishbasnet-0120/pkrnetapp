@@ -29,7 +29,7 @@
 
 <div class="card">
   <div class="toolbar">
-    <input type="search" id="search-box" class="search-input" placeholder="Search name, Gmail, or domain...">
+    <input type="search" id="search-box" class="search-input" placeholder="Search name, Gmail, domain, or department...">
     <div class="filters">
       <select id="filter-active" class="filter-select" aria-label="Filter by status">
         <option value="">All Status (0 &amp; 1)</option>
@@ -53,6 +53,7 @@
           <th>Username (Gmail)</th>
           <th class="num">Quota</th>
           <th>Domain</th>
+          <th>Department</th>
           <th>Is Admin</th>
           <th>Active</th>
           <th style="text-align:right">Actions</th>
@@ -61,13 +62,20 @@
       <tbody>
         {% for a in accounts %}
         <tr class="account-row"
-            data-search="{{ a.name|lower }} {{ a.username|lower }} {{ a.domain|lower }}"
+            data-search="{{ a.name|lower }} {{ a.username|lower }} {{ a.domain|lower }} {{ a.department|lower }}"
             data-active="{{ a.active }}"
             data-admin="{{ a.isadmin }}">
           <td><strong>{{ a.name }}</strong></td>
           <td class="mono" style="font-size:12.5px">{{ a.username }}</td>
           <td class="num mono">{{ a.quota }}</td>
           <td class="mono" style="font-size:12.5px">{{ a.domain }}</td>
+          <td>
+            {% if a.department %}
+              <span class="badge badge-admin">{{ a.department }}</span>
+            {% else %}
+              <span style="color:var(--muted)">—</span>
+            {% endif %}
+          </td>
           <td>
             {% if a.isadmin == 1 %}
               <span class="badge badge-admin">1 · Admin</span>
@@ -99,9 +107,9 @@
           </td>
         </tr>
         {% empty %}
-        <tr id="empty-row"><td colspan="7" class="empty">No accounts yet. Click <strong>+ Add account</strong> to create one.</td></tr>
+        <tr id="empty-row"><td colspan="8" class="empty">No accounts yet. Click <strong>+ Add account</strong> to create one.</td></tr>
         {% endfor %}
-        <tr id="no-match-row" style="display:none"><td colspan="7" class="empty">No accounts match your search or filter.</td></tr>
+        <tr id="no-match-row" style="display:none"><td colspan="8" class="empty">No accounts match your search or filter.</td></tr>
       </tbody>
     </table>
   </div>
@@ -110,14 +118,10 @@
 <script>
   (function () {
     const rows = Array.from(document.querySelectorAll(".account-row"));
-    const activeCount = rows.filter(r => r.dataset.active === "1").length;
-    const passiveCount = rows.filter(r => r.dataset.active === "0").length;
-    const adminCount = rows.filter(r => r.dataset.admin === "1").length;
-
     document.getElementById("stat-total").textContent = rows.length;
-    document.getElementById("stat-active").textContent = activeCount;
-    document.getElementById("stat-passive").textContent = passiveCount;
-    document.getElementById("stat-admin").textContent = adminCount;
+    document.getElementById("stat-active").textContent = rows.filter(r => r.dataset.active === "1").length;
+    document.getElementById("stat-passive").textContent = rows.filter(r => r.dataset.active === "0").length;
+    document.getElementById("stat-admin").textContent = rows.filter(r => r.dataset.admin === "1").length;
 
     const searchBox = document.getElementById("search-box");
     const activeFilter = document.getElementById("filter-active");
@@ -131,17 +135,15 @@
       let shown = 0;
 
       rows.forEach(row => {
-        const matchQ = !q || row.dataset.search.includes(q);
-        const matchA = !a || row.dataset.active === a;
-        const matchAdm = !adm || row.dataset.admin === adm;
-        const visible = matchQ && matchA && matchAdm;
+        const visible =
+          (!q || row.dataset.search.includes(q)) &&
+          (!a || row.dataset.active === a) &&
+          (!adm || row.dataset.admin === adm);
         row.style.display = visible ? "" : "none";
         if (visible) shown += 1;
       });
 
-      if (rows.length > 0 && noMatch) {
-        noMatch.style.display = shown === 0 ? "" : "none";
-      }
+      if (rows.length > 0 && noMatch) noMatch.style.display = shown === 0 ? "" : "none";
     }
 
     searchBox.addEventListener("input", applyFilters);

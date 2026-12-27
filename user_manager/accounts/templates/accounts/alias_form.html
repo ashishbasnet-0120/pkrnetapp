@@ -27,6 +27,20 @@
       </div>
 
       <div class="field">
+        {{ form.department.label_tag }}
+        {{ form.department }}
+        <datalist id="dept-options">
+          <option value="IT"></option>
+          <option value="HR"></option>
+          <option value="Sales"></option>
+          <option value="Finance"></option>
+          <option value="Support"></option>
+        </datalist>
+        <span class="help">Links matching accounts from that department &amp; domain.</span>
+        {{ form.department.errors }}
+      </div>
+
+      <div class="field">
         {{ form.active.label_tag }}
         {{ form.active }}
         <span class="help">1 = Active · 0 = Passive</span>

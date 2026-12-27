@@ -5,7 +5,6 @@ from .models import Account, Alias, Forwarding
 
 
 class AccountForm(forms.ModelForm):
-    # Separate from the model field, so the stored hash is never sent to the browser.
     raw_password = forms.CharField(
         label="Password",
         required=False,
@@ -15,10 +14,13 @@ class AccountForm(forms.ModelForm):
 
     class Meta:
         model = Account
-        fields = ["name", "username", "raw_password", "quota", "domain", "isadmin", "active"]
+        fields = ["name", "username", "raw_password", "quota", "domain", "department", "isadmin", "active"]
         exclude = ["password"]
+        widgets = {
+            "department": forms.TextInput(attrs={"list": "dept-options", "placeholder": "e.g. IT, HR, Sales"}),
+        }
 
-    field_order = ["name", "username", "raw_password", "quota", "domain", "isadmin", "active"]
+    field_order = ["name", "username", "raw_password", "quota", "domain", "department", "isadmin", "active"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -29,6 +31,9 @@ class AccountForm(forms.ModelForm):
 
     def clean_username(self):
         return self.cleaned_data["username"].lower()
+
+    def clean_department(self):
+        return self.cleaned_data["department"].strip()
 
     def clean_raw_password(self):
         password = self.cleaned_data["raw_password"]
@@ -66,10 +71,16 @@ class ForwardingForm(forms.ModelForm):
 class AliasForm(forms.ModelForm):
     class Meta:
         model = Alias
-        fields = ["address", "domain", "active"]
+        fields = ["address", "domain", "department", "active"]
+        widgets = {
+            "department": forms.TextInput(attrs={"list": "dept-options", "placeholder": "e.g. IT, HR, Sales"}),
+        }
 
     def clean_address(self):
         return self.cleaned_data["address"].strip().lower()
 
     def clean_domain(self):
         return self.cleaned_data["domain"].strip().lower()
+
+    def clean_department(self):
+        return self.cleaned_data["department"].strip()

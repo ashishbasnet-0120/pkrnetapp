@@ -53,8 +53,22 @@
       <div class="field">
         {{ form.domain.label_tag }}
         {{ form.domain }}
-        <span class="help">Example: example.com</span>
+        <span class="help">Example: company.com</span>
         {{ form.domain.errors }}
+      </div>
+
+      <div class="field field-full">
+        {{ form.department.label_tag }}
+        {{ form.department }}
+        <datalist id="dept-options">
+          <option value="IT"></option>
+          <option value="HR"></option>
+          <option value="Sales"></option>
+          <option value="Finance"></option>
+          <option value="Support"></option>
+        </datalist>
+        <span class="help">Auto-creates a department alias (for example, <strong>it@company.com</strong>) inside <strong>Aliases</strong>.</span>
+        {{ form.department.errors }}
       </div>
 
       <div class="field">

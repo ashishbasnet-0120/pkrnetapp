@@ -82,7 +82,25 @@ def forwarding_delete(request, pk):
 # --- Aliases ---
 @staff_member_required
 def alias_list(request):
-    return render(request, "accounts/alias_list.html", {"aliases": Alias.objects.all()})
+    aliases = list(Alias.objects.all())
+    members_map = {}
+    for acc in Account.objects.exclude(department=""):
+        key = (acc.department.strip().lower(), acc.domain.strip().lower())
+        members_map.setdefault(key, []).append(acc)
+
+    for al in aliases:
+        if al.department:
+            key = (al.department.strip().lower(), al.domain.strip().lower())
+            al.members = members_map.get(key, [])
+        else:
+            al.members = []
+
+    departments = sorted({al.department for al in aliases if al.department})
+    return render(
+        request,
+        "accounts/alias_list.html",
+        {"aliases": aliases, "departments": departments},
+    )
 
 
 @staff_member_required
