@@ -1,0 +1,43 @@
+{% extends "accounts/base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a href="{% url 'alias_list' %}" class="back-link">&larr; Back to Aliases</a>
+    <h1>{% if editing %}Edit alias{% else %}Add alias{% endif %}</h1>
+    <p class="subtitle">Stored in PostgreSQL table <strong>alias</strong>.</p>
+  </div>
+</div>
+
+<div class="card card-pad">
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+
+    <div class="form-grid">
+      <div class="field">
+        {{ form.address.label_tag }}
+        {{ form.address }}
+        {{ form.address.errors }}
+      </div>
+
+      <div class="field">
+        {{ form.domain.label_tag }}
+        {{ form.domain }}
+        {{ form.domain.errors }}
+      </div>
+
+      <div class="field">
+        {{ form.active.label_tag }}
+        {{ form.active }}
+        <span class="help">1 = Active · 0 = Passive</span>
+        {{ form.active.errors }}
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a href="{% url 'alias_list' %}" class="btn btn-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary">{% if editing %}Save changes{% else %}Create alias{% endif %}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

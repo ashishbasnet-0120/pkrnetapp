@@ -1,0 +1,122 @@
+{% extends "accounts/base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Aliases</h1>
+    <p class="subtitle">PostgreSQL table <strong>alias</strong> · <strong>1</strong> = Active · <strong>0</strong> = Passive</p>
+  </div>
+  <a href="{% url 'alias_add' %}" class="btn btn-primary">+ Add alias</a>
+</div>
+
+<div class="stats" style="grid-template-columns: repeat(3, minmax(0, 1fr))">
+  <div class="stat">
+    <div class="stat-label">Total Aliases</div>
+    <div class="stat-value" id="stat-total">{{ aliases|length }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Active (1)</div>
+    <div class="stat-value is-green" id="stat-active">0</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Passive (0)</div>
+    <div class="stat-value is-gray" id="stat-passive">0</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="toolbar">
+    <input type="search" id="search-box" class="search-input" placeholder="Search address or domain...">
+    <div class="filters">
+      <select id="filter-active" class="filter-select" aria-label="Filter by active">
+        <option value="">All Status (0 &amp; 1)</option>
+        <option value="1">1 - Active</option>
+        <option value="0">0 - Passive</option>
+      </select>
+      <button type="button" id="clear-filters" class="btn btn-secondary">Reset</button>
+    </div>
+  </div>
+
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Address</th>
+          <th>Domain</th>
+          <th>Active</th>
+          <th style="text-align:right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for al in aliases %}
+        <tr class="item-row"
+            data-search="{{ al.address|lower }} {{ al.domain|lower }}"
+            data-active="{{ al.active }}">
+          <td class="mono" style="font-size:12.5px"><strong>{{ al.address }}</strong></td>
+          <td class="mono" style="font-size:12.5px">{{ al.domain }}</td>
+          <td>
+            {% if al.active == 1 %}
+              <span class="badge badge-active">1 · Active</span>
+            {% else %}
+              <span class="badge badge-passive">0 · Passive</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="actions">
+              <a href="{% url 'alias_edit' al.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+              <form method="post" action="{% url 'alias_toggle' al.pk %}" style="margin:0">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-secondary btn-sm">
+                  {% if al.active == 1 %}Set Passive (0){% else %}Set Active (1){% endif %}
+                </button>
+              </form>
+              <form method="post" action="{% url 'alias_delete' al.pk %}" style="margin:0" onsubmit="return confirm('Delete {{ al.address|escapejs }}?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="empty">No aliases yet. Click <strong>+ Add alias</strong> to create one.</td></tr>
+        {% endfor %}
+        <tr id="no-match-row" style="display:none"><td colspan="4" class="empty">No aliases match your search or filter.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const rows = Array.from(document.querySelectorAll(".item-row"));
+    document.getElementById("stat-total").textContent = rows.length;
+    document.getElementById("stat-active").textContent = rows.filter(r => r.dataset.active === "1").length;
+    document.getElementById("stat-passive").textContent = rows.filter(r => r.dataset.active === "0").length;
+
+    const searchBox = document.getElementById("search-box");
+    const activeFilter = document.getElementById("filter-active");
+    const noMatch = document.getElementById("no-match-row");
+
+    function applyFilters() {
+      const q = searchBox.value.trim().toLowerCase();
+      const a = activeFilter.value;
+      let shown = 0;
+
+      rows.forEach(row => {
+        const visible = (!q || row.dataset.search.includes(q)) && (!a || row.dataset.active === a);
+        row.style.display = visible ? "" : "none";
+        if (visible) shown += 1;
+      });
+
+      if (rows.length > 0 && noMatch) noMatch.style.display = shown === 0 ? "" : "none";
+    }
+
+    searchBox.addEventListener("input", applyFilters);
+    activeFilter.addEventListener("change", applyFilters);
+    document.getElementById("clear-filters").addEventListener("click", () => {
+      searchBox.value = "";
+      activeFilter.value = "";
+      applyFilters();
+    });
+  })();
+</script>
+{% endblock %}

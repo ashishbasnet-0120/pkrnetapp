@@ -1,0 +1,152 @@
+{% extends "accounts/base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Forwarding</h1>
+    <p class="subtitle">Mail forwarding rules · <strong>is_list</strong> boolean · <strong>1</strong> = Active · <strong>0</strong> = Passive</p>
+  </div>
+  <a href="{% url 'forwarding_add' %}" class="btn btn-primary">+ Add forwarding</a>
+</div>
+
+<div class="stats">
+  <div class="stat">
+    <div class="stat-label">Total Rules</div>
+    <div class="stat-value" id="stat-total">{{ forwardings|length }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Active (1)</div>
+    <div class="stat-value is-green" id="stat-active">0</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Passive (0)</div>
+    <div class="stat-value is-gray" id="stat-passive">0</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Lists (True)</div>
+    <div class="stat-value" id="stat-list">0</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="toolbar">
+    <input type="search" id="search-box" class="search-input" placeholder="Search address, forwarding, or domain...">
+    <div class="filters">
+      <select id="filter-active" class="filter-select" aria-label="Filter by active">
+        <option value="">All Status (0 &amp; 1)</option>
+        <option value="1">1 - Active</option>
+        <option value="0">0 - Passive</option>
+      </select>
+      <select id="filter-list" class="filter-select" aria-label="Filter by is_list">
+        <option value="">All Types</option>
+        <option value="true">is_list = True</option>
+        <option value="false">is_list = False</option>
+      </select>
+      <button type="button" id="clear-filters" class="btn btn-secondary">Reset</button>
+    </div>
+  </div>
+
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Address</th>
+          <th>Forwarding</th>
+          <th>Domain</th>
+          <th>Dest Domain</th>
+          <th>Is List</th>
+          <th>Active</th>
+          <th style="text-align:right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in forwardings %}
+        <tr class="item-row"
+            data-search="{{ f.address|lower }} {{ f.forwarding|lower }} {{ f.domain|lower }} {{ f.dest_domain|lower }}"
+            data-active="{{ f.active }}"
+            data-list="{{ f.is_list|yesno:'true,false' }}">
+          <td class="mono" style="font-size:12.5px"><strong>{{ f.address }}</strong></td>
+          <td class="mono" style="font-size:12.5px">{{ f.forwarding }}</td>
+          <td class="mono" style="font-size:12.5px">{{ f.domain }}</td>
+          <td class="mono" style="font-size:12.5px">{{ f.dest_domain }}</td>
+          <td>
+            {% if f.is_list %}
+              <span class="badge badge-admin">True</span>
+            {% else %}
+              <span class="badge badge-user">False</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if f.active == 1 %}
+              <span class="badge badge-active">1 · Active</span>
+            {% else %}
+              <span class="badge badge-passive">0 · Passive</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="actions">
+              <a href="{% url 'forwarding_edit' f.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+              <form method="post" action="{% url 'forwarding_toggle' f.pk %}" style="margin:0">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-secondary btn-sm">
+                  {% if f.active == 1 %}Set Passive (0){% else %}Set Active (1){% endif %}
+                </button>
+              </form>
+              <form method="post" action="{% url 'forwarding_delete' f.pk %}" style="margin:0" onsubmit="return confirm('Delete {{ f.address|escapejs }} -> {{ f.forwarding|escapejs }}?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="empty">No forwarding rules yet. Click <strong>+ Add forwarding</strong> to create one.</td></tr>
+        {% endfor %}
+        <tr id="no-match-row" style="display:none"><td colspan="7" class="empty">No forwarding rules match your search or filter.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const rows = Array.from(document.querySelectorAll(".item-row"));
+    document.getElementById("stat-total").textContent = rows.length;
+    document.getElementById("stat-active").textContent = rows.filter(r => r.dataset.active === "1").length;
+    document.getElementById("stat-passive").textContent = rows.filter(r => r.dataset.active === "0").length;
+    document.getElementById("stat-list").textContent = rows.filter(r => r.dataset.list === "true").length;
+
+    const searchBox = document.getElementById("search-box");
+    const activeFilter = document.getElementById("filter-active");
+    const listFilter = document.getElementById("filter-list");
+    const noMatch = document.getElementById("no-match-row");
+
+    function applyFilters() {
+      const q = searchBox.value.trim().toLowerCase();
+      const a = activeFilter.value;
+      const l = listFilter.value;
+      let shown = 0;
+
+      rows.forEach(row => {
+        const visible =
+          (!q || row.dataset.search.includes(q)) &&
+          (!a || row.dataset.active === a) &&
+          (!l || row.dataset.list === l);
+        row.style.display = visible ? "" : "none";
+        if (visible) shown += 1;
+      });
+
+      if (rows.length > 0 && noMatch) noMatch.style.display = shown === 0 ? "" : "none";
+    }
+
+    searchBox.addEventListener("input", applyFilters);
+    activeFilter.addEventListener("change", applyFilters);
+    listFilter.addEventListener("change", applyFilters);
+    document.getElementById("clear-filters").addEventListener("click", () => {
+      searchBox.value = "";
+      activeFilter.value = "";
+      listFilter.value = "";
+      applyFilters();
+    });
+  })();
+</script>
+{% endblock %}

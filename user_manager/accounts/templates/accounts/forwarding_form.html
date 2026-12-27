@@ -1,0 +1,64 @@
+{% extends "accounts/base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a href="{% url 'forwarding_list' %}" class="back-link">&larr; Back to Forwarding</a>
+    <h1>{% if editing %}Edit forwarding{% else %}Add forwarding{% endif %}</h1>
+    <p class="subtitle">Stored in PostgreSQL table <strong>forwarding</strong>.</p>
+  </div>
+</div>
+
+<div class="card card-pad">
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+
+    <div class="form-grid">
+      <div class="field">
+        {{ form.address.label_tag }}
+        {{ form.address }}
+        {{ form.address.errors }}
+      </div>
+
+      <div class="field">
+        {{ form.forwarding.label_tag }}
+        {{ form.forwarding }}
+        {{ form.forwarding.errors }}
+      </div>
+
+      <div class="field">
+        {{ form.domain.label_tag }}
+        {{ form.domain }}
+        {{ form.domain.errors }}
+      </div>
+
+      <div class="field">
+        {{ form.dest_domain.label_tag }}
+        {{ form.dest_domain }}
+        {{ form.dest_domain.errors }}
+      </div>
+
+      <div class="field">
+        <label for="id_is_list">Is List (Boolean)</label>
+        <label style="display:inline-flex;align-items:center;gap:8px;font-weight:500;height:38px;cursor:pointer">
+          <input type="checkbox" name="is_list" id="id_is_list" {% if form.is_list.value %}checked{% endif %} style="width:16px;height:16px">
+          <span>Mailing list (True / False)</span>
+        </label>
+        {{ form.is_list.errors }}
+      </div>
+
+      <div class="field">
+        {{ form.active.label_tag }}
+        {{ form.active }}
+        <span class="help">1 = Active · 0 = Passive</span>
+        {{ form.active.errors }}
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a href="{% url 'forwarding_list' %}" class="btn btn-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary">{% if editing %}Save changes{% else %}Create forwarding{% endif %}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

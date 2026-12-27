@@ -38,3 +38,40 @@ class Account(models.Model):
 
     def set_password(self, raw_password):
         self.password = make_password(raw_password)
+
+
+class Forwarding(models.Model):
+    address = models.EmailField(max_length=254)
+    forwarding = models.EmailField(max_length=254)
+    domain = models.CharField(max_length=255)
+    dest_domain = models.CharField("Dest domain", max_length=255)
+    is_list = models.BooleanField("Is list", default=False)
+    active = models.PositiveSmallIntegerField(choices=Account.Status, default=Account.Status.ACTIVE)
+
+    class Meta:
+        db_table = "forwarding"
+        ordering = ["id"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(active__in=[0, 1]), name="forwarding_active_0_or_1"),
+            models.UniqueConstraint(fields=["address", "forwarding"], name="unique_address_forwarding"),
+        ]
+
+    def __str__(self):
+        return f"{self.address} -> {self.forwarding}"
+
+
+class Alias(models.Model):
+    address = models.EmailField(max_length=254, unique=True)
+    domain = models.CharField(max_length=255)
+    active = models.PositiveSmallIntegerField(choices=Account.Status, default=Account.Status.ACTIVE)
+
+    class Meta:
+        db_table = "alias"
+        verbose_name_plural = "Aliases"
+        ordering = ["id"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(active__in=[0, 1]), name="alias_active_0_or_1"),
+        ]
+
+    def __str__(self):
+        return self.address

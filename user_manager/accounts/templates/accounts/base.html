@@ -373,8 +373,9 @@
         <span>User Manager</span>
       </a>
       <nav class="nav">
-        <a href="{% url 'account_list' %}" class="{% if request.resolver_match.url_name == 'account_list' %}active-link{% endif %}">Accounts</a>
-        <a href="{% url 'account_add' %}" class="{% if request.resolver_match.url_name == 'account_add' %}active-link{% endif %}">+ Add Account</a>
+        <a href="{% url 'account_list' %}" class="{% if request.resolver_match.url_name == 'account_list' or request.resolver_match.url_name == 'account_add' or request.resolver_match.url_name == 'account_edit' %}active-link{% endif %}">Accounts</a>
+        <a href="{% url 'forwarding_list' %}" class="{% if request.resolver_match.url_name == 'forwarding_list' or request.resolver_match.url_name == 'forwarding_add' or request.resolver_match.url_name == 'forwarding_edit' %}active-link{% endif %}">Forwarding</a>
+        <a href="{% url 'alias_list' %}" class="{% if request.resolver_match.url_name == 'alias_list' or request.resolver_match.url_name == 'alias_add' or request.resolver_match.url_name == 'alias_edit' %}active-link{% endif %}">Aliases</a>
         <a href="/admin/">Django Admin</a>
       </nav>
     </div>

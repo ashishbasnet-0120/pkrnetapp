@@ -1,7 +1,7 @@
 from django.contrib import admin
 
-from .forms import AccountForm
-from .models import Account
+from .forms import AccountForm, AliasForm, ForwardingForm
+from .models import Account, Alias, Forwarding
 
 
 @admin.register(Account)
@@ -11,3 +11,19 @@ class AccountAdmin(admin.ModelAdmin):
     list_display = ["name", "username", "quota", "domain", "isadmin", "active"]
     list_filter = ["active", "isadmin", "domain"]
     search_fields = ["name", "username", "domain"]
+
+
+@admin.register(Forwarding)
+class ForwardingAdmin(admin.ModelAdmin):
+    form = ForwardingForm
+    list_display = ["address", "forwarding", "domain", "dest_domain", "is_list", "active"]
+    list_filter = ["active", "is_list", "domain", "dest_domain"]
+    search_fields = ["address", "forwarding", "domain", "dest_domain"]
+
+
+@admin.register(Alias)
+class AliasAdmin(admin.ModelAdmin):
+    form = AliasForm
+    list_display = ["address", "domain", "active"]
+    list_filter = ["active", "domain"]
+    search_fields = ["address", "domain"]

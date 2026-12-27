@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.auth.password_validation import validate_password
 
-from .models import Account
+from .models import Account, Alias, Forwarding
 
 
 class AccountForm(forms.ModelForm):
@@ -43,3 +43,33 @@ class AccountForm(forms.ModelForm):
         if commit:
             account.save()
         return account
+
+
+class ForwardingForm(forms.ModelForm):
+    class Meta:
+        model = Forwarding
+        fields = ["address", "forwarding", "domain", "dest_domain", "is_list", "active"]
+
+    def clean_address(self):
+        return self.cleaned_data["address"].strip().lower()
+
+    def clean_forwarding(self):
+        return self.cleaned_data["forwarding"].strip().lower()
+
+    def clean_domain(self):
+        return self.cleaned_data["domain"].strip().lower()
+
+    def clean_dest_domain(self):
+        return self.cleaned_data["dest_domain"].strip().lower()
+
+
+class AliasForm(forms.ModelForm):
+    class Meta:
+        model = Alias
+        fields = ["address", "domain", "active"]
+
+    def clean_address(self):
+        return self.cleaned_data["address"].strip().lower()
+
+    def clean_domain(self):
+        return self.cleaned_data["domain"].strip().lower()
