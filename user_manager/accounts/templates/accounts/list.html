@@ -1,0 +1,158 @@
+{% extends "accounts/base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Accounts</h1>
+    <p class="subtitle">PostgreSQL records · <strong>1</strong> = Active / Admin · <strong>0</strong> = Passive / Standard user</p>
+  </div>
+  <a href="{% url 'account_add' %}" class="btn btn-primary">+ Add account</a>
+</div>
+
+<div class="stats">
+  <div class="stat">
+    <div class="stat-label">Total Accounts</div>
+    <div class="stat-value" id="stat-total">{{ accounts|length }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Active (1)</div>
+    <div class="stat-value is-green" id="stat-active">0</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Passive (0)</div>
+    <div class="stat-value is-gray" id="stat-passive">0</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Admins (1)</div>
+    <div class="stat-value" id="stat-admin">0</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="toolbar">
+    <input type="search" id="search-box" class="search-input" placeholder="Search name, Gmail, or domain...">
+    <div class="filters">
+      <select id="filter-active" class="filter-select" aria-label="Filter by status">
+        <option value="">All Status (0 &amp; 1)</option>
+        <option value="1">1 - Active</option>
+        <option value="0">0 - Passive</option>
+      </select>
+      <select id="filter-admin" class="filter-select" aria-label="Filter by role">
+        <option value="">All Roles (0 &amp; 1)</option>
+        <option value="1">1 - Admin</option>
+        <option value="0">0 - User</option>
+      </select>
+      <button type="button" id="clear-filters" class="btn btn-secondary">Reset</button>
+    </div>
+  </div>
+
+  <div class="scroll">
+    <table id="accounts-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Username (Gmail)</th>
+          <th class="num">Quota</th>
+          <th>Domain</th>
+          <th>Is Admin</th>
+          <th>Active</th>
+          <th style="text-align:right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in accounts %}
+        <tr class="account-row"
+            data-search="{{ a.name|lower }} {{ a.username|lower }} {{ a.domain|lower }}"
+            data-active="{{ a.active }}"
+            data-admin="{{ a.isadmin }}">
+          <td><strong>{{ a.name }}</strong></td>
+          <td class="mono" style="font-size:12.5px">{{ a.username }}</td>
+          <td class="num mono">{{ a.quota }}</td>
+          <td class="mono" style="font-size:12.5px">{{ a.domain }}</td>
+          <td>
+            {% if a.isadmin == 1 %}
+              <span class="badge badge-admin">1 · Admin</span>
+            {% else %}
+              <span class="badge badge-user">0 · No</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if a.active == 1 %}
+              <span class="badge badge-active">1 · Active</span>
+            {% else %}
+              <span class="badge badge-passive">0 · Passive</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="actions">
+              <a href="{% url 'account_edit' a.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+              <form method="post" action="{% url 'account_toggle' a.pk %}" style="margin:0">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-secondary btn-sm">
+                  {% if a.active == 1 %}Set Passive (0){% else %}Set Active (1){% endif %}
+                </button>
+              </form>
+              <form method="post" action="{% url 'account_delete' a.pk %}" style="margin:0" onsubmit="return confirm('Delete {{ a.username|escapejs }}?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr id="empty-row"><td colspan="7" class="empty">No accounts yet. Click <strong>+ Add account</strong> to create one.</td></tr>
+        {% endfor %}
+        <tr id="no-match-row" style="display:none"><td colspan="7" class="empty">No accounts match your search or filter.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const rows = Array.from(document.querySelectorAll(".account-row"));
+    const activeCount = rows.filter(r => r.dataset.active === "1").length;
+    const passiveCount = rows.filter(r => r.dataset.active === "0").length;
+    const adminCount = rows.filter(r => r.dataset.admin === "1").length;
+
+    document.getElementById("stat-total").textContent = rows.length;
+    document.getElementById("stat-active").textContent = activeCount;
+    document.getElementById("stat-passive").textContent = passiveCount;
+    document.getElementById("stat-admin").textContent = adminCount;
+
+    const searchBox = document.getElementById("search-box");
+    const activeFilter = document.getElementById("filter-active");
+    const adminFilter = document.getElementById("filter-admin");
+    const noMatch = document.getElementById("no-match-row");
+
+    function applyFilters() {
+      const q = searchBox.value.trim().toLowerCase();
+      const a = activeFilter.value;
+      const adm = adminFilter.value;
+      let shown = 0;
+
+      rows.forEach(row => {
+        const matchQ = !q || row.dataset.search.includes(q);
+        const matchA = !a || row.dataset.active === a;
+        const matchAdm = !adm || row.dataset.admin === adm;
+        const visible = matchQ && matchA && matchAdm;
+        row.style.display = visible ? "" : "none";
+        if (visible) shown += 1;
+      });
+
+      if (rows.length > 0 && noMatch) {
+        noMatch.style.display = shown === 0 ? "" : "none";
+      }
+    }
+
+    searchBox.addEventListener("input", applyFilters);
+    activeFilter.addEventListener("change", applyFilters);
+    adminFilter.addEventListener("change", applyFilters);
+    document.getElementById("clear-filters").addEventListener("click", () => {
+      searchBox.value = "";
+      activeFilter.value = "";
+      adminFilter.value = "";
+      applyFilters();
+    });
+  })();
+</script>
+{% endblock %}

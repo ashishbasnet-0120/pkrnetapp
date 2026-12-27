@@ -1,0 +1,114 @@
+{% extends "accounts/base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a href="{% url 'account_list' %}" class="back-link">&larr; Back to Accounts</a>
+    <h1>{% if editing %}Edit account{% else %}Add account{% endif %}</h1>
+    <p class="subtitle">Passwords are masked while typing and stored securely as a Django hash in PostgreSQL.</p>
+  </div>
+</div>
+
+<div class="card card-pad">
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+
+    <div class="form-grid">
+      <div class="field">
+        {{ form.name.label_tag }}
+        {{ form.name }}
+        {{ form.name.errors }}
+      </div>
+
+      <div class="field">
+        {{ form.username.label_tag }}
+        {{ form.username }}
+        <span class="help">Must end with <strong>@gmail.com</strong>.</span>
+        {{ form.username.errors }}
+      </div>
+
+      <div class="field field-full">
+        {{ form.raw_password.label_tag }}
+        <div class="password-row">
+          {{ form.raw_password }}
+          <button type="button" id="toggle-pw" class="btn btn-secondary">Show</button>
+        </div>
+        <div class="hash-box" id="hash-box">
+          <div class="hash-head">
+            <span>Live SHA-256 Hash Preview</span>
+            <span class="mono" id="pw-len">0 chars</span>
+          </div>
+          <code class="hash-val" id="hash-preview">{% if editing %}Leave blank to keep the current saved password hash.{% else %}Start typing to preview hash...{% endif %}</code>
+        </div>
+        {{ form.raw_password.errors }}
+      </div>
+
+      <div class="field">
+        {{ form.quota.label_tag }}
+        {{ form.quota }}
+        <span class="help">Numeric quota (0 or higher).</span>
+        {{ form.quota.errors }}
+      </div>
+
+      <div class="field">
+        {{ form.domain.label_tag }}
+        {{ form.domain }}
+        <span class="help">Example: example.com</span>
+        {{ form.domain.errors }}
+      </div>
+
+      <div class="field">
+        {{ form.isadmin.label_tag }}
+        {{ form.isadmin }}
+        <span class="help">0 = Standard User · 1 = Admin</span>
+        {{ form.isadmin.errors }}
+      </div>
+
+      <div class="field">
+        {{ form.active.label_tag }}
+        {{ form.active }}
+        <span class="help">1 = Active · 0 = Passive</span>
+        {{ form.active.errors }}
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a href="{% url 'account_list' %}" class="btn btn-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary">{% if editing %}Save changes{% else %}Create account{% endif %}</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  const pwInput = document.getElementById("id_raw_password");
+  const toggleBtn = document.getElementById("toggle-pw");
+  const hashPreview = document.getElementById("hash-preview");
+  const hashBox = document.getElementById("hash-box");
+  const pwLen = document.getElementById("pw-len");
+  const defaultMsg = hashPreview.textContent;
+
+  toggleBtn.addEventListener("click", () => {
+    const hidden = pwInput.type === "password";
+    pwInput.type = hidden ? "text" : "password";
+    toggleBtn.textContent = hidden ? "Hide" : "Show";
+  });
+
+  pwInput.addEventListener("input", async () => {
+    const val = pwInput.value;
+    pwLen.textContent = val.length + (val.length === 1 ? " char" : " chars");
+    if (!val) {
+      hashPreview.textContent = defaultMsg;
+      hashBox.classList.remove("ready");
+      return;
+    }
+    if (window.crypto && window.crypto.subtle) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(val));
+      const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+      hashPreview.textContent = "sha256$" + hex;
+      hashBox.classList.add("ready");
+    } else {
+      hashPreview.textContent = "•••• (masked; hashed securely on save)";
+    }
+  });
+</script>
+{% endblock %}
